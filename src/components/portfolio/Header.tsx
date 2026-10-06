@@ -38,7 +38,7 @@ export const Header = () => {
     }
   };
   return <header className="fixed inset-x-0 top-0 z-50 border-b border-ink/20 bg-cream text-ink">
-      <div className="flex h-[58px] items-center justify-between px-4 md:h-[54px] md:px-10 xl:px-14 0, 0, 1)] bg-[#FF493DFF]">
+      <div className="flex h-[58px] items-center justify-between px-4 md:h-[54px] md:px-10 xl:px-14 bg-[#FF493DFF]">
         <Link to="/" onClick={() => setMenuOpen(false)} className="flex items-center gap-2.5 text-[15px] font-bold uppercase tracking-[-0.5px] md:text-base">
           <img src="/images/avatar-ju-menu.png" alt="Julia Feital" className="h-7 w-7 object-cover md:h-8 md:w-8" />
           Julia Feital

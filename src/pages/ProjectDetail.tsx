@@ -27,18 +27,20 @@ const GalleryModule = ({
     t
   } = useTranslation();
   const caption = item.captionKey ? t(item.captionKey) : "";
-  const fitClass = constrained ? "max-h-[70vh] max-w-5xl h-auto w-auto object-contain" : "w-full";
+  const fitClass = constrained
+    ? "w-full max-w-full h-auto block md:w-auto md:max-h-[70vh] md:max-w-5xl md:object-contain mx-auto"
+    : "w-full max-w-full h-auto block";
   if (item.type === "video") {
     if (item.src) {
-      return <figure className={cn("overflow-hidden rounded-2xl border-2 border-ink", constrained && "mx-auto w-fit")}>
-          <video src={item.src} poster={item.poster} controls preload="metadata" className={`${constrained ? "max-h-[70vh] max-w-5xl h-auto w-auto" : "w-full"} bg-ink/5`} />
+      return <figure className={cn("overflow-hidden rounded-2xl border-2 border-ink", constrained ? "w-full max-w-full md:w-fit md:mx-auto" : "w-full")}>
+          <video src={item.src} poster={item.poster} controls preload="metadata" className={cn(constrained ? "w-full max-w-full h-auto md:w-auto md:max-h-[70vh] md:max-w-5xl" : "w-full h-auto", "bg-ink/5")} />
           {item.captionKey && <figcaption className={cn("px-4 py-2.5 text-[11px] font-bold uppercase tracking-[1px]", !frameless && "border-t-2 border-ink bg-cream")}>
               {caption}
             </figcaption>}
         </figure>;
     }
-    return <a href={item.href} target="_blank" rel="noreferrer" aria-label={t("contact.newTab")} className={cn("group relative block overflow-hidden rounded-2xl border-2 border-ink transition-transform duration-300 ease-out hover:-translate-y-1 hover:-rotate-1 hover:shadow-[6px_6px_0_0_theme(colors.ink)]", constrained && "mx-auto w-fit")}>
-        <img src={item.poster} alt={caption} loading="lazy" className={`${fitClass} transition-transform duration-500 group-hover:scale-[1.03]`} />
+    return <a href={item.href} target="_blank" rel="noreferrer" aria-label={t("contact.newTab")} className={cn("group relative block overflow-hidden rounded-2xl border-2 border-ink transition-transform duration-300 ease-out hover:-translate-y-1 hover:-rotate-1 hover:shadow-[6px_6px_0_0_theme(colors.ink)]", constrained ? "w-full max-w-full md:w-fit md:mx-auto" : "w-full")}>
+        <img src={item.poster} alt={caption} loading="lazy" className={cn(fitClass, "transition-transform duration-500 group-hover:scale-[1.03]")} />
         <span className="absolute inset-0 flex items-center justify-center bg-ink/30">
           <span className="flex h-16 w-16 items-center justify-center rounded-full border-2 border-cream bg-blue text-cream transition-transform duration-300 group-hover:scale-110 md:h-20 md:w-20">
             <Play className="ml-1 size-6 fill-current md:size-8" />
@@ -49,9 +51,9 @@ const GalleryModule = ({
           </span>}
       </a>;
   }
-  return <figure className={cn("overflow-hidden", !frameless && "rounded-2xl border-2 border-ink", constrained && "mx-auto w-fit")}>
-      <button type="button" onClick={() => onOpen(item.src, caption)} aria-label={t("detail.openImage")} className="group block w-full cursor-zoom-in">
-        <img src={item.src} alt={caption} loading="lazy" className={`${fitClass} transition-transform duration-500 group-hover:scale-[1.03]`} />
+  return <figure className={cn("overflow-hidden", !frameless && "rounded-2xl border-2 border-ink", constrained ? "w-full max-w-full md:w-fit md:mx-auto" : "w-full")}>
+      <button type="button" onClick={() => onOpen(item.src, caption)} aria-label={t("detail.openImage")} className="group block w-full max-w-full cursor-zoom-in">
+        <img src={item.src} alt={caption} loading="lazy" className={cn(fitClass, "transition-transform duration-500 group-hover:scale-[1.03]")} />
       </button>
       {item.captionKey && <figcaption className={cn("px-4 py-2.5 text-[11px] font-bold uppercase tracking-[1px]", !frameless && "border-t-2 border-ink bg-cream")}>
           {caption}
@@ -81,7 +83,7 @@ const ProjectDetail = () => {
   const heroSrc = behanceContent[project.slug]?.hero ?? project.image;
   const frameless = behanceContent[project.slug]?.frameless;
   const tight = behanceContent[project.slug]?.tight;
-  return <main className="min-h-screen bg-cream pt-[58px] text-ink md:pt-[54px]">
+  return <main className="min-h-screen overflow-x-hidden bg-cream pt-[58px] text-ink md:pt-[54px]">
       <div className="border-b border-ink/20 px-4 py-5 md:px-10 xl:px-14">
         <Link to="/#work" className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[1px] transition-opacity hover:opacity-60">
           <ArrowLeft className="size-4" />
