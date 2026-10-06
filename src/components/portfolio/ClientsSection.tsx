@@ -8,11 +8,17 @@ export const ClientsSection = () => {
         {t("clients.kicker")}
       </p>
 
-      <img
-        src="https://cdn.enter.pro/visual_resources/100547415/9b29b520af8845deb8d89e06c2c48286/9109341e.png"
-        alt={t("clients.kicker")}
-        loading="lazy"
-        className="mt-14 w-full h-auto md:px-[90px]"
-      />
+      <picture>
+        <source srcSet="/images/clients.webp" type="image/webp" />
+        <img
+          src="/images/clients.png"
+          alt={t("clients.kicker")}
+          loading="lazy"
+          decoding="async"
+          width={2560}
+          height={397}
+          className="mt-14 w-full h-auto md:px-[90px]"
+        />
+      </picture>
     </section>;
 };
