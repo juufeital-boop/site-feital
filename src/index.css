@@ -1,0 +1,162 @@
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* Julia Feital brand palette (light) */
+    --background: 40 33% 93%; /* cream #f5f0e6 */
+    --foreground: 0 0% 7%; /* ink #111111 */
+
+    --card: 40 33% 93%;
+    --card-foreground: 0 0% 7%;
+
+    --popover: 40 33% 93%;
+    --popover-foreground: 0 0% 7%;
+
+    --primary: 222 79% 52%; /* blue #2457e6 */
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: 40 25% 86%;
+    --secondary-foreground: 0 0% 7%;
+
+    --muted: 40 25% 86%;
+    --muted-foreground: 0 0% 30%;
+
+    --accent: 40 25% 86%;
+    --accent-foreground: 0 0% 7%;
+
+    --destructive: 6 100% 64%;
+    --destructive-foreground: 0 0% 7%;
+
+    --border: 0 0% 7%;
+    --input: 0 0% 7%;
+    --ring: 222 79% 52%;
+
+    --radius: 0rem;
+
+    /* Hero display type — fluid so it always fits, capped at the requested 220pt */
+    --hero-title-size: clamp(2.25rem, 10.5vw, 220pt);
+    --hero-serif-size: clamp(2.25rem, 12vw, 120pt);
+
+    --sidebar-background: 40 33% 93%;
+    --sidebar-foreground: 0 0% 7%;
+    --sidebar-primary: 222 79% 52%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 40 25% 86%;
+    --sidebar-accent-foreground: 0 0% 7%;
+    --sidebar-border: 0 0% 7%;
+    --sidebar-ring: 222 79% 52%;
+  }
+
+  .dark {
+    --background: 222.2 84% 4.9%;
+    --foreground: 210 40% 98%;
+
+    --card: 222.2 84% 4.9%;
+    --card-foreground: 210 40% 98%;
+
+    --popover: 222.2 84% 4.9%;
+    --popover-foreground: 210 40% 98%;
+
+    --primary: 210 40% 98%;
+    --primary-foreground: 222.2 47.4% 11.2%;
+
+    --secondary: 217.2 32.6% 17.5%;
+    --secondary-foreground: 210 40% 98%;
+
+    --muted: 217.2 32.6% 17.5%;
+    --muted-foreground: 215 20.2% 65.1%;
+
+    --accent: 217.2 32.6% 17.5%;
+    --accent-foreground: 210 40% 98%;
+
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 210 40% 98%;
+
+    --border: 217.2 32.6% 17.5%;
+    --input: 217.2 32.6% 17.5%;
+    --ring: 212.7 26.8% 83.9%;
+
+    --sidebar-background: 240 5.9% 10%;
+    --sidebar-foreground: 240 4.8% 95.9%;
+    --sidebar-primary: 224.3 76.3% 48%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 240 3.7% 15.9%;
+    --sidebar-accent-foreground: 240 4.8% 95.9%;
+    --sidebar-border: 240 3.7% 15.9%;
+    --sidebar-ring: 217.2 91.2% 59.8%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background font-sans text-foreground;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  ::selection {
+    background-color: hsl(var(--primary));
+    color: hsl(var(--primary-foreground));
+  }
+}
+
+@layer utilities {
+  /* Project gradients (bottom-left -> top-right, as in the SVG specs) */
+  .gradient-g1 {
+    background-image: linear-gradient(to top right, #ff493d, #2457e6 55%, #ffd52a);
+  }
+  .gradient-g2 {
+    background-image: linear-gradient(to top right, #ffd52a, #ff493d);
+  }
+  .gradient-g3 {
+    background-image: linear-gradient(to top right, #16b86a, #f0a9d8 50%, #2457e6);
+  }
+  .gradient-g4 {
+    background-image: linear-gradient(to top right, #2457e6, #ffd52a 50%, #16b86a);
+  }
+  .gradient-g5 {
+    background-image: linear-gradient(to top right, #f0a9d8, #ff493d 50%, #111111);
+  }
+
+  /* Scroll-reveal (used with .is-visible toggled by IntersectionObserver) */
+  .reveal {
+    opacity: 0;
+    transform: translateY(24px);
+    transition:
+      opacity 0.6s ease-out,
+      transform 0.6s ease-out;
+  }
+  .reveal.is-visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+  /* The blue marquee strip keeps rolling by design on every device */
+}
+
+html,
+body,
+#root {
+  width: 100%;
+  height: 100%;
+}
+
+/* Decorative draggable/rotating elements (hero stars, head) can sit at the
+   page edges — never let them create horizontal scroll. */
+html,
+body {
+  overflow-x: clip;
+}
