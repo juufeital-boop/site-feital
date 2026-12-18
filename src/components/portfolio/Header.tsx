@@ -1,15 +1,13 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Menu, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { LanguageSwitcher } from "@/components/language-switcher";
-const NAV_SECTIONS = [{
-  id: "work",
-  key: "nav.work"
-}, {
-  id: "illustration",
-  key: "nav.illustration"
-}, {
+import { useSections } from "@/hooks/useSections";
+import { usePublishedProjects } from "@/hooks/useProjects";
+import { resolveLocalizedText } from "@/types/project";
+
+const STATIC_TAIL_SECTIONS = [{
   id: "clients",
   key: "nav.clients"
 }, {
@@ -22,11 +20,32 @@ const NAV_SECTIONS = [{
 const SWITCHER_CLASS = "h-auto min-w-0 border-0 bg-transparent px-0 text-[11px] font-bold uppercase tracking-[1px] shadow-none focus:ring-0 focus:ring-offset-0 [&>svg]:h-3.5 [&>svg]:w-3.5";
 export const Header = () => {
   const {
-    t
+    t,
+    i18n
   } = useTranslation();
+  const { data: sections = [] } = useSections();
+  const { data: publishedProjects = [] } = usePublishedProjects();
   const navigate = useNavigate();
   const location = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
+
+  const navItems = useMemo(() => {
+    const dynamicItems = sections
+      .filter(
+        (sec) =>
+          sec.isDefault ||
+          publishedProjects.some((p) => p.sections.includes(sec.id)),
+      )
+      .map((sec) => ({
+        id: sec.anchorId,
+        label: resolveLocalizedText(sec.name, i18n.language),
+      }));
+    const tailItems = STATIC_TAIL_SECTIONS.map(({ id, key }) => ({
+      id,
+      label: t(key),
+    }));
+    return [...dynamicItems, ...tailItems];
+  }, [sections, publishedProjects, i18n.language, t]);
   const goToSection = (id: string) => {
     setMenuOpen(false);
     if (location.pathname === "/") {
@@ -45,11 +64,11 @@ export const Header = () => {
         </Link>
 
         <nav aria-label="Main" className="hidden items-center gap-7 lg:flex">
-          {NAV_SECTIONS.map(({
+          {navItems.map(({
           id,
-          key
+          label
         }) => <button key={id} type="button" onClick={() => goToSection(id)} className="text-[11px] font-bold uppercase tracking-[1px] transition-opacity hover:opacity-60">
-              {t(key)}
+              {label}
             </button>)}
         </nav>
 
@@ -65,11 +84,11 @@ export const Header = () => {
 
       {menuOpen && <div className="fixed inset-x-0 bottom-0 top-[58px] flex flex-col bg-cream px-4 pb-8 lg:hidden">
           <nav aria-label="Mobile" className="flex flex-1 flex-col justify-center gap-3 border-b border-ink/20">
-            {NAV_SECTIONS.map(({
+            {navItems.map(({
           id,
-          key
+          label
         }) => <button key={id} type="button" onClick={() => goToSection(id)} className="py-2 text-left font-display text-5xl font-extrabold uppercase leading-none tracking-[-0.02em]">
-                {t(key)}
+                {label}
               </button>)}
           </nav>
           <div className="flex items-center justify-between pt-6">
