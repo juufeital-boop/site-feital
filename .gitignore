@@ -12,6 +12,8 @@ dist
 dist-ssr
 reports
 *.local
+serviceAccountKey.json
+.env.local
 
 # Editor directories and files
 .vscode/*
