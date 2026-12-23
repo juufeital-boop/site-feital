@@ -97,6 +97,18 @@ type DragState =
       aspectRatio: number;
     }
   | {
+      mode: "group-resize";
+      corner: Corner;
+      startClientX: number;
+      startClientY: number;
+      entries: Array<MoveEntry & { origExplicitH?: number }>;
+      origX: number;
+      origY: number;
+      origW: number;
+      origH: number;
+      aspectRatio: number;
+    }
+  | {
       mode: "marquee";
       startX: number; // % of board width
       startY: number; // width-relative % units
@@ -697,7 +709,7 @@ export const CanvasEditor = ({
             y: round2(Math.max(0, ent.origY + appliedDy)),
           };
         }, false);
-      } else {
+      } else if (drag.mode === "resize") {
         const isLeft = drag.corner === "nw" || drag.corner === "sw";
         const isTop = drag.corner === "nw" || drag.corner === "ne";
 
@@ -810,6 +822,136 @@ export const CanvasEditor = ({
 
         dragMutatedRef.current = true;
         updateItem(drag.itemId, { x: nextX, y: nextY, w: nextW }, false);
+      } else if (drag.mode === "group-resize") {
+        const isLeft = drag.corner === "nw" || drag.corner === "sw";
+        const isTop = drag.corner === "nw" || drag.corner === "ne";
+
+        const anchorX = isLeft ? drag.origX + drag.origW : drag.origX;
+        const anchorY = isTop ? drag.origY + drag.origH : drag.origY;
+
+        const minItemOrigW = Math.min(...drag.entries.map((ent) => ent.origW));
+        const minScale = Math.min(1, 4 / Math.max(minItemOrigW, 0.1));
+        const minW = Math.max(8, drag.origW * minScale);
+        const maxWByX = isLeft ? anchorX : 100 - anchorX;
+        const maxWByTop = isTop ? anchorY * drag.aspectRatio : 100;
+        const maxW = Math.max(minW, Math.min(100, maxWByX, maxWByTop));
+
+        const rawW = isLeft ? drag.origW - dxPct : drag.origW + dxPct;
+        let nextW = clamp(rawW, minW, maxW);
+        const resizeGuides: SnapGuide[] = [];
+
+        if (!disableAllSnap) {
+          const movingSet = new Set(drag.entries.map((ent) => ent.id));
+          const others = current.items.filter((i) => !movingSet.has(i.id));
+          const SNAP_THRESHOLD = 0.9;
+          const rawX = isLeft ? anchorX - nextW : anchorX;
+          const rawH = nextW / drag.aspectRatio;
+          const rawY = isTop ? anchorY - rawH : anchorY;
+          const movingEdgeX = isLeft ? rawX : rawX + nextW;
+          const movingEdgeY = isTop ? rawY : rawY + rawH;
+
+          let bestDist = SNAP_THRESHOLD + 0.001;
+          let bestResult: { w: number; guide: SnapGuide } | null = null;
+
+          const xTargets: { pos: number; top: number; bottom: number }[] = [
+            { pos: 0, top: rawY, bottom: rawY + rawH },
+            { pos: 50, top: 0, bottom: computeCanvasHeight(current, 4) },
+            { pos: 100, top: rawY, bottom: rawY + rawH },
+          ];
+          for (const o of others) {
+            const oh = estimateCanvasItemHeight(o);
+            xTargets.push(
+              { pos: o.x, top: o.y, bottom: o.y + oh },
+              { pos: o.x + o.w / 2, top: o.y, bottom: o.y + oh },
+              { pos: o.x + o.w, top: o.y, bottom: o.y + oh },
+            );
+          }
+
+          for (const t of xTargets) {
+            const dist = Math.abs(movingEdgeX - t.pos);
+            if (dist < bestDist) {
+              const candW = isLeft ? anchorX - t.pos : t.pos - anchorX;
+              if (candW >= minW && candW <= maxW) {
+                const candH = candW / drag.aspectRatio;
+                const candY = isTop ? anchorY - candH : anchorY;
+                if (candY >= -0.01) {
+                  bestDist = dist;
+                  bestResult = {
+                    w: candW,
+                    guide: {
+                      orientation: "vertical",
+                      pos: round2(t.pos),
+                      start: round2(Math.min(candY, t.top)),
+                      end: round2(Math.max(candY + candH, t.bottom)),
+                    },
+                  };
+                }
+              }
+            }
+          }
+
+          for (const o of others) {
+            const oh = estimateCanvasItemHeight(o);
+            const yEdges = [o.y, o.y + oh / 2, o.y + oh];
+            for (const targetY of yEdges) {
+              const dist = Math.abs(movingEdgeY - targetY);
+              if (dist < bestDist) {
+                const candH = isTop ? anchorY - targetY : targetY - anchorY;
+                const candW = candH * drag.aspectRatio;
+                if (candW >= minW && candW <= maxW && targetY >= 0) {
+                  const candX = isLeft ? anchorX - candW : anchorX;
+                  bestDist = dist;
+                  bestResult = {
+                    w: candW,
+                    guide: {
+                      orientation: "horizontal",
+                      pos: round2(targetY),
+                      start: round2(Math.min(candX, o.x)),
+                      end: round2(Math.max(candX + candW, o.x + o.w)),
+                    },
+                  };
+                }
+              }
+            }
+          }
+
+          if (bestResult) {
+            nextW = round2(bestResult.w);
+            resizeGuides.push(bestResult.guide);
+          } else if (activeGridSnap) {
+            nextW = clamp(snapValue(nextW, step, true), minW, maxW);
+          } else {
+            nextW = round2(nextW);
+          }
+        } else {
+          nextW = round2(nextW);
+        }
+
+        setSnapGuides(resizeGuides);
+
+        const scale = nextW / drag.origW;
+        const entryMap = new Map(drag.entries.map((ent) => [ent.id, ent]));
+        dragMutatedRef.current = true;
+        updateItems((item) => {
+          const ent = entryMap.get(item.id);
+          if (!ent) return item;
+          const scaledW = round2(clamp(ent.origW * scale, 4, 100));
+          const scaledX = round2(
+            clamp(anchorX + (ent.origX - anchorX) * scale, 0, 100 - scaledW),
+          );
+          const scaledY = round2(
+            Math.max(0, anchorY + (ent.origY - anchorY) * scale),
+          );
+          return {
+            ...item,
+            x: scaledX,
+            y: scaledY,
+            w: scaledW,
+            ...(ent.origExplicitH !== undefined
+              ? { h: round2(Math.max(2, ent.origExplicitH * scale)) }
+              : {}),
+          };
+        }, false);
       }
     },
     [boardWidth, gridEnabled, updateItem, updateItems],
@@ -821,7 +963,9 @@ export const CanvasEditor = ({
       suppressNextBoardClickRef.current = true;
     }
     if (
-      (drag?.mode === "move" || drag?.mode === "resize") &&
+      (drag?.mode === "move" ||
+        drag?.mode === "resize" ||
+        drag?.mode === "group-resize") &&
       dragMutatedRef.current &&
       dragStartCanvasRef.current
     ) {
@@ -946,6 +1090,50 @@ export const CanvasEditor = ({
       origW: item.w,
       origH: estH,
       aspectRatio: ratio,
+    };
+    window.addEventListener("pointermove", handlePointerMove);
+    window.addEventListener("pointerup", handlePointerUp);
+  };
+
+  const startGroupResize = (
+    e: ReactPointerEvent<HTMLButtonElement>,
+    corner: Corner,
+  ) => {
+    e.stopPropagation();
+    e.preventDefault();
+    const activeSet = new Set(selectedIdsRef.current);
+    const entries = canvasRef.current.items
+      .filter((i) => activeSet.has(i.id))
+      .map((i) => ({
+        id: i.id,
+        origX: i.x,
+        origY: i.y,
+        origW: i.w,
+        origH: estimateCanvasItemHeight(i),
+        origExplicitH: i.h,
+      }));
+    if (entries.length < 2) return;
+
+    const minX = Math.min(...entries.map((ent) => ent.origX));
+    const minY = Math.min(...entries.map((ent) => ent.origY));
+    const maxRight = Math.max(...entries.map((ent) => ent.origX + ent.origW));
+    const maxBottom = Math.max(...entries.map((ent) => ent.origY + ent.origH));
+    const origW = Math.max(1, maxRight - minX);
+    const origH = Math.max(1, maxBottom - minY);
+
+    dragStartCanvasRef.current = canvasRef.current;
+    dragMutatedRef.current = false;
+    dragRef.current = {
+      mode: "group-resize",
+      corner,
+      startClientX: e.clientX,
+      startClientY: e.clientY,
+      entries,
+      origX: minX,
+      origY: minY,
+      origW,
+      origH,
+      aspectRatio: origW / origH,
     };
     window.addEventListener("pointermove", handlePointerMove);
     window.addEventListener("pointerup", handlePointerUp);
@@ -1202,6 +1390,23 @@ export const CanvasEditor = ({
     selectedItems.every((i) => i.frameless ?? Boolean(pageFrameless));
   const allSelectedHighlight =
     selectedItems.length > 0 && selectedItems.every((i) => Boolean(i.highlight));
+
+  const groupBounds = isMultiSelected
+    ? (() => {
+        const minX = Math.min(...selectedItems.map((i) => i.x));
+        const minY = Math.min(...selectedItems.map((i) => i.y));
+        const maxRight = Math.max(...selectedItems.map((i) => i.x + i.w));
+        const maxBottom = Math.max(
+          ...selectedItems.map((i) => i.y + estimateCanvasItemHeight(i)),
+        );
+        return {
+          x: minX,
+          y: minY,
+          w: maxRight - minX,
+          h: maxBottom - minY,
+        };
+      })()
+    : null;
 
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-[280px_minmax(0,1fr)] lg:items-start">
@@ -2094,6 +2299,45 @@ export const CanvasEditor = ({
               </div>
             );
           })}
+
+          {/* Moldura de redimensionamento em grupo (multi-seleção) */}
+          {groupBounds && !marqueeRect && (
+            <div
+              className="pointer-events-none absolute z-[990] border-2 border-dashed border-blue"
+              style={{
+                left: `${groupBounds.x}%`,
+                top: `${(groupBounds.y / 100) * boardWidth}px`,
+                width: `${groupBounds.w}%`,
+                height: `${(groupBounds.h / 100) * boardWidth}px`,
+              }}
+            >
+              {(
+                [
+                  { corner: "nw", cls: "-left-2 -top-2 cursor-nwse-resize" },
+                  { corner: "ne", cls: "-right-2 -top-2 cursor-nesw-resize" },
+                  { corner: "sw", cls: "-bottom-2 -left-2 cursor-nesw-resize" },
+                  {
+                    corner: "se",
+                    cls: "-bottom-2 -right-2 cursor-nwse-resize",
+                  },
+                ] as const
+              ).map(({ corner, cls }) => (
+                <button
+                  key={`group-${corner}`}
+                  type="button"
+                  aria-label={`Redimensionar grupo pelo canto ${corner}`}
+                  onPointerDown={(e) => startGroupResize(e, corner)}
+                  className={cn(
+                    "pointer-events-auto absolute h-4 w-4 rounded-full border-2 border-ink bg-cream shadow transition-transform hover:scale-125 hover:bg-blue",
+                    cls,
+                  )}
+                />
+              ))}
+              <span className="pointer-events-none absolute -top-7 left-0 rounded bg-blue px-1.5 py-0.5 text-[10px] font-bold text-cream">
+                {selectedItems.length} itens · {round2(groupBounds.w)}%
+              </span>
+            </div>
+          )}
 
           {/* Guias magnéticas de alinhamento e espaçamento igual estilo Figma */}
           {snapGuides.map((guide, idx) =>
